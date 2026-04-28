@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EEA Risk Framework — PdDP Chile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary:#1a3a5c; --secondary:#00a896; --accent:#f0a500;
+  --critical:#d62828; --high:#f77f00; --medium:#e6a817; --low:#06d6a0;
+  --govern:#3a86ff; --protect:#00b4d8;
+  --bg:#f0f4f8; --card:#fff; --text:#1a1a2e; --muted:#6c757d; --border:#dee2e6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.header{background:var(--primary);color:white;padding:1.5rem 2.5rem;border-bottom:4px solid var(--secondary)}
+.header h1{font-size:1.6rem;font-weight:700}
+.header p{opacity:.8;font-size:.9rem;margin-top:.2rem}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:10px;font-size:.72rem;font-weight:700;margin-left:.4rem}
+.container{max-width:1400px;margin:0 auto;padding:1.5rem 2rem}
+.section{background:var(--card);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid var(--border)}
+.sec-title{font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:.3rem;display:flex;align-items:center;gap:.5rem}
+.sec-sub{color:var(--muted);font-size:.82rem;margin-bottom:1.2rem}
+.num-badge{background:var(--primary);color:white;padding:.15rem .45rem;border-radius:4px;font-size:.8rem}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.formula{background:#f0f4f8;border-left:4px solid var(--secondary);border-radius:4px;padding:.8rem 1.2rem;font-family:'Courier New',monospace;font-size:.82rem;margin:.75rem 0;line-height:1.8}
+.pill{padding:.2rem .6rem;border-radius:12px;font-size:.72rem;font-weight:700;display:inline-block}
+.chart-wrap{position:relative;height:380px}
+/* Heatmap */
+.hm-wrap{display:inline-block}
+.hm-table{border-collapse:separate;border-spacing:3px}
+.hm-table td{border-radius:5px;padding:.3rem;text-align:center;font-size:.72rem;font-weight:600;min-width:72px;height:58px;vertical-align:middle;position:relative}
+.hm-plabel{background:#f0f4f8;color:var(--muted);font-size:.68rem;width:80px}
+.hm-ilabel{background:#f0f4f8;color:var(--muted);font-size:.68rem;height:32px}
+.hm-corner{background:transparent}
+.rc{background:#ffcccc;color:#8b0000}
+.rh{background:#ffd9b3;color:#7a3700}
+.rm{background:#fff3cd;color:#7a5900}
+.rl{background:#d4edda;color:#155724}
+/* Dot */
+.dot{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:.62rem;font-weight:700;color:white;border:2px solid rgba(0,0,0,.25);margin:1px;cursor:default}
+/* Scoring */
+.score-card{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.score-head{padding:.65rem 1rem;font-weight:700;font-size:.85rem}
+.score-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
+.score-tbl th{background:#f8f9fa;padding:.45rem .7rem;text-align:left;font-size:.75rem;color:var(--muted);border-top:1px solid var(--border)}
+.score-tbl td{padding:.45rem .7rem;border-top:1px solid var(--border)}
+/* Reduction bar */
+.red-bar{display:flex;gap:4px;margin:.5rem 0}
+.red-seg{flex:1;border-radius:6px;padding:.6rem .4rem;text-align:center;color:white;font-size:.75rem}
+/* Dashboard table */
+.dash{width:100%;border-collapse:collapse;font-size:.8rem}
+.dash th{background:var(--primary);color:white;padding:.55rem .7rem;text-align:left;font-size:.75rem;white-space:nowrap}
+.dash td{padding:.55rem .7rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.dash tr:hover{background:#f8f9fa}
+.bar-wrap{width:50px;height:7px;background:#e9ecef;border-radius:3px;display:inline-block;vertical-align:middle;margin-left:3px}
+.bar-fill{height:100%;border-radius:3px}
+/* Tier */
+.tier-bar{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:1rem 0}
+.tier-seg{flex:1;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:white;cursor:pointer;flex-direction:column;gap:1px}
+.tier-card{border-radius:8px;padding:.9rem;border:2px solid;background:white;font-size:.78rem}
+/* Activity legend */
+.act-item{display:flex;align-items:center;gap:.5rem;padding:.28rem 0;border-bottom:1px solid #f0f0f0;font-size:.78rem}
+/* NIST function boxes */
+.fn-box{border-radius:7px;padding:.7rem;font-size:.78rem}
+/* Flow diagram */
+.flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding:.5rem 0}
+.flow-group{display:flex;flex-direction:column;gap:6px;min-width:160px}
+.flow-box{border-radius:7px;padding:.7rem .9rem;font-size:.8rem}
+.flow-arrow{padding:0 .5rem;font-size:1.8rem;color:var(--muted);flex-shrink:0;align-self:center}
+/* Risk level colors */
+.lv-c{background:var(--critical);color:white}
+.lv-h{background:var(--high);color:white}
+.lv-m{background:var(--medium);color:white}
+.lv-l{background:var(--low);color:#004}
+@media(max-width:900px){.two-col,.three-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>EEA Risk Framework — Metodología de Evaluación de Riesgos PdDP Chile</h1>
+  <p>
+    Ley 21.719 &nbsp;·&nbsp; AEPD &nbsp;·&nbsp; NIST Privacy Framework v1 &nbsp;·&nbsp; Metodología Skyward
+    <span class="badge" style="background:rgba(255,255,255,.2)">v1.0 — Abr 2026</span>
+    <span class="badge" style="background:var(--accent);color:#1a1a2e">⏰ ~8 meses para entrada en vigor plena</span>
+  </p>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════
+     S1: ARQUITECTURA DEL MODELO
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">1</span> Arquitectura del Modelo — Flujo de datos</div>
+  <div class="sec-sub">Cómo se construye el riesgo residual desde las tres fuentes de entrada</div>
+
+  <div class="flow">
+    <!-- INPUTS -->
+    <div class="flow-group">
+      <div class="flow-box" style="background:#e8f7f5;border:2px solid var(--secondary)">
+        <div style="font-weight:700;font-size:.82rem;color:var(--secondary)">📋 RAT</div>
+        <div style="font-size:.72rem;color:var(--muted)">Registro de Actividades<br>de Tratamiento</div>
+        <div style="margin-top:.4rem;font-size:.7rem;color:var(--primary)">→ <em>Riesgo Inherente</em></div>
+      </div>
+      <div class="flow-box" style="background:#fff8e8;border:2px solid var(--accent)">
+        <div style="font-weight:700;font-size:.82rem;color:var(--accent)">📄 DOCUMENTACIÓN</div>
+        <div style="font-size:.72rem;color:var(--muted)">Políticas, procedimientos,<br>avisos de privacidad</div>
+        <div style="margin-top:.4rem;font-size:.7rem;color:var(--primary)">→ <em>Controles Gobernanza</em></div>
+      </div>
+      <div class="flow-box" style="background:#f0e8ff;border:2px dashed #9b5de5">
+        <div style="font-weight:700;font-size:.82rem;color:#9b5de5">🗺️ MAPEO DE DATOS</div>
+        <div style="font-size:.72rem;color:var(--muted)">Flujos, sistemas, activos<br><em>opcional, mejora precisión</em></div>
+        <div style="margin-top:.4rem;font-size:.7rem;color:var(--primary)">→ <em>Controles Técnicos</em></div>
+      </div>
+    </div>
+
+    <div class="flow-arrow">→</div>
+
+    <!-- CALCULATIONS -->
+    <div class="flow-group">
+      <div class="flow-box" style="background:#e8f7f5;border:1.5px solid var(--secondary)">
+        <div style="font-weight:700;font-size:.78rem;color:var(--secondary)">RIESGO INHERENTE</div>
+        <div style="font-size:.7rem;color:var(--muted)">9 factores AEPD × ajuste Ley 21.719</div>
+        <code style="font-size:.72rem;background:white;display:block;padding:.2rem .4rem;border-radius:3px;margin-top:.3rem">RI = P × I (1–25)</code>
+      </div>
+      <div class="flow-box" style="background:#fff8e8;border:1.5px solid var(--accent)">
+        <div style="font-weight:700;font-size:.78rem;color:var(--accent)">CONTROLES GOBERNANZA</div>
+        <div style="font-size:.7rem;color:var(--muted)">NIST Govern-P + Control-P</div>
+        <code style="font-size:.72rem;background:white;display:block;padding:.2rem .4rem;border-radius:3px;margin-top:.3rem">Score → Red_Org (0–80%)</code>
+      </div>
+      <div class="flow-box" style="background:#f0e8ff;border:1.5px solid #9b5de5">
+        <div style="font-weight:700;font-size:.78rem;color:#9b5de5">CONTROLES TÉCNICOS</div>
+        <div style="font-size:.7rem;color:var(--muted)">NIST Protect-P + CT.DP-P</div>
+        <code style="font-size:.72rem;background:white;display:block;padding:.2rem .4rem;border-radius:3px;margin-top:.3rem">Score → Red_Tec (0–80%)</code>
+      </div>
+    </div>
+
+    <div class="flow-arrow">⟹</div>
+
+    <!-- ENGINE -->
+    <div style="background:var(--primary);border-radius:10px;padding:1.2rem;color:white;text-align:center;min-width:175px;align-self:center">
+      <div style="font-size:1.4rem">⚙️</div>
+      <div style="font-weight:700;font-size:.9rem;margin:.3rem 0">MOTOR DE RIESGO</div>
+      <div style="background:rgba(255,255,255,.12);border-radius:5px;padding:.5rem;font-family:monospace;font-size:.76rem;line-height:1.9">
+        RR = RI<br>× (1 − Red_Org)<br>× (1 − Red_Tec)
+      </div>
+    </div>
+
+    <div class="flow-arrow">⟹</div>
+
+    <!-- OUTPUTS -->
+    <div class="flow-group">
+      <div class="flow-box" style="background:#d62828;color:white">
+        <div style="font-weight:700;font-size:.82rem">📊 RIESGO RESIDUAL</div>
+        <div style="font-size:.7rem;opacity:.9">Bajo / Medio / Alto / Crítico</div>
+      </div>
+      <div class="flow-box" style="background:var(--primary);color:white">
+        <div style="font-weight:700;font-size:.82rem">🇨🇱 UTM ESTIMADAS</div>
+        <div style="font-size:.7rem;opacity:.9">Exposición regulatoria en CLP</div>
+      </div>
+      <div class="flow-box" style="background:var(--secondary);color:white">
+        <div style="font-weight:700;font-size:.82rem">📈 NIST TIER</div>
+        <div style="font-size:.7rem;opacity:.9">Madurez Tier 1→4</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <strong>Fórmula central:</strong>&nbsp; RR = P × I × (1 − Red_Org) × (1 − Red_Tec)<br>
+    <strong>Por qué multiplicativa y no aditiva:</strong>&nbsp; Una empresa con políticas perfectas pero sin cifrado sigue expuesta a brechas.
+    El modelo penaliza el desbalance entre ambas pistas — necesitas las DOS.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S2: VENN — POR QUÉ DOS PISTAS
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">2</span> ¿Por qué dos pistas de controles? — NIST Privacy Framework</div>
+  <div class="sec-sub">Ciberseguridad ≠ Privacidad. Gestionar una no garantiza la otra. (Fuente: NIST PF v1 Fig.2)</div>
+
+  <div class="two-col" style="align-items:center">
+    <div>
+      <svg viewBox="0 0 680 340" style="width:100%;max-width:680px">
+        <circle cx="255" cy="170" r="155" fill="#3a86ff" fill-opacity=".13" stroke="#3a86ff" stroke-width="2.5"/>
+        <circle cx="425" cy="170" r="155" fill="#00b4d8" fill-opacity=".13" stroke="#00b4d8" stroke-width="2.5"/>
+
+        <text x="155" y="72" text-anchor="middle" font-weight="700" font-size="14" fill="#3a86ff">Riesgos de</text>
+        <text x="155" y="90" text-anchor="middle" font-weight="700" font-size="14" fill="#3a86ff">Ciberseguridad</text>
+        <text x="145" y="130" text-anchor="middle" font-size="11" fill="#1a3a5c">CSF: IDENTIFY</text>
+        <text x="145" y="148" text-anchor="middle" font-size="11" fill="#1a3a5c">CSF: PROTECT</text>
+        <text x="145" y="166" text-anchor="middle" font-size="11" fill="#1a3a5c">CSF: DETECT</text>
+        <text x="145" y="184" text-anchor="middle" font-size="11" fill="#1a3a5c">CSF: RESPOND</text>
+        <text x="145" y="202" text-anchor="middle" font-size="11" fill="#1a3a5c">CSF: RECOVER</text>
+        <text x="145" y="238" text-anchor="middle" font-size="10" fill="#3a86ff" font-style="italic">Pérdida de CIA</text>
+        <text x="145" y="253" text-anchor="middle" font-size="10" fill="#3a86ff" font-style="italic">(Confidencialidad,</text>
+        <text x="145" y="268" text-anchor="middle" font-size="10" fill="#3a86ff" font-style="italic">Integridad, Disponib.)</text>
+
+        <!-- intersection -->
+        <text x="340" y="118" text-anchor="middle" font-weight="700" font-size="12" fill="#1a3a5c">Eventos de privacidad</text>
+        <text x="340" y="134" text-anchor="middle" font-weight="700" font-size="12" fill="#1a3a5c">cybersecurity-related</text>
+        <rect x="290" y="145" width="100" height="22" rx="4" fill="#1a3a5c" fill-opacity=".85"/>
+        <text x="340" y="160" text-anchor="middle" font-size="11" fill="white" font-weight="700">PROTECT-P</text>
+        <rect x="295" y="171" width="90" height="18" rx="4" fill="#1a3a5c" fill-opacity=".55"/>
+        <text x="340" y="183" text-anchor="middle" font-size="10" fill="white">DETECT / RESPOND</text>
+        <rect x="295" y="193" width="90" height="18" rx="4" fill="#1a3a5c" fill-opacity=".55"/>
+        <text x="340" y="205" text-anchor="middle" font-size="10" fill="white">RECOVER</text>
+
+        <text x="535" y="72" text-anchor="middle" font-weight="700" font-size="14" fill="#00b4d8">Riesgos de</text>
+        <text x="535" y="90" text-anchor="middle" font-weight="700" font-size="14" fill="#00b4d8">Privacidad</text>
+        <text x="540" y="130" text-anchor="middle" font-size="11" fill="#1a3a5c">IDENTIFY-P</text>
+        <text x="540" y="148" text-anchor="middle" font-size="11" fill="#1a3a5c">GOVERN-P</text>
+        <text x="540" y="166" text-anchor="middle" font-size="11" fill="#1a3a5c">CONTROL-P</text>
+        <text x="540" y="184" text-anchor="middle" font-size="11" fill="#1a3a5c">COMMUNICATE-P</text>
+        <text x="540" y="230" text-anchor="middle" font-size="10" fill="#00b4d8" font-style="italic">Daños sin brecha:</text>
+        <text x="540" y="245" text-anchor="middle" font-size="10" fill="#00b4d8" font-style="italic">perfilado, vigilancia,</text>
+        <text x="540" y="260" text-anchor="middle" font-size="10" fill="#00b4d8" font-style="italic">discriminación, IA</text>
+
+        <rect x="90" y="302" width="500" height="26" rx="5" fill="#fff3cd"/>
+        <text x="340" y="318" text-anchor="middle" font-size="11.5" fill="#7a5900">⚠  Buena ciberseguridad NO garantiza privacidad — se necesitan ambas pistas de controles.</text>
+      </svg>
+    </div>
+
+    <div>
+      <div class="three-col" style="grid-template-columns:1fr;gap:.7rem">
+        <div class="fn-box" style="background:#e8f0ff;border-left:4px solid #3a86ff">
+          <div style="font-weight:700;color:#3a86ff;font-size:.85rem">Pista A — Controles de Gobernanza</div>
+          <div style="font-size:.77rem;color:var(--muted);margin-top:.3rem"><strong>NIST:</strong> Govern-P + Control-P<br><strong>Fuente:</strong> Documentación (políticas, procedimientos)</div>
+          <div style="font-size:.74rem;margin-top:.4rem">GV.PO-P · GV.RM-P · GV.AT-P · GV.MT-P<br>CT.PO-P · CT.DM-P · CM.PO-P</div>
+        </div>
+        <div class="fn-box" style="background:#e0f7fa;border-left:4px solid #00b4d8">
+          <div style="font-weight:700;color:#00a896;font-size:.85rem">Pista B — Controles Técnicos</div>
+          <div style="font-size:.77rem;color:var(--muted);margin-top:.3rem"><strong>NIST:</strong> Protect-P + CT.DP-P<br><strong>Fuente:</strong> Mapeo de datos + declarado en RAT</div>
+          <div style="font-size:.74rem;margin-top:.4rem">PR.AC-P · PR.DS-P · PR.PO-P · PR.PT-P<br>CT.DP-P (pseudonimización, tokenización)</div>
+        </div>
+        <div class="fn-box" style="background:#f0f4f8;border-left:4px solid var(--primary)">
+          <div style="font-weight:700;color:var(--primary);font-size:.85rem">CT.DP-P — Disassociated Processing</div>
+          <div style="font-size:.77rem;color:var(--muted);margin-top:.3rem">Único en NIST: reduce el <strong>impacto</strong> (no solo probabilidad) porque una brecha expone menos información.</div>
+          <div style="font-size:.74rem;margin-top:.4rem">Pseudonimización · Tokenización · Minimización técnica · Privacidad diferencial</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S3: SCORING DE CONTROLES
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">3</span> Método de Scoring — 5 variables binarias × 2 pistas (Skyward adaptado)</div>
+  <div class="sec-sub">Cada control se puntúa con 5 preguntas de 0 ó 1. Los scores se suman por pista. Score máximo por control: 5 puntos.</div>
+
+  <div class="two-col">
+    <div class="score-card">
+      <div class="score-head" style="background:#e8f0ff;color:#3a86ff">Pista A — Gobernanza (NIST Govern-P + Control-P)</div>
+      <table class="score-tbl">
+        <tr><th>Variable</th><th>Pregunta (0 ó 1)</th><th>Ejemplos de controles</th></tr>
+        <tr><td><strong>Tipo</strong></td><td>¿Existe y está aprobado formalmente?</td><td>Política de privacidad, procedimiento ARCO</td></tr>
+        <tr><td><strong>Implementación</strong></td><td>¿Está operativo (no solo en papel)?</td><td>Canal ARCO activo, aviso en web publicado</td></tr>
+        <tr><td><strong>Automatización</strong></td><td>¿Hay proceso que lo ejecuta sin depender de memoria?</td><td>Flujo consentimiento en onboarding, alertas de retención</td></tr>
+        <tr><td><strong>Frecuencia</strong></td><td>¿Se revisa periódicamente?</td><td>Revisión anual de políticas, actualización RAT</td></tr>
+        <tr><td><strong>Oportunidad</strong></td><td>¿Actúa antes del tratamiento (preventivo)?</td><td>Due diligence de encargados, Privacy by Design</td></tr>
+      </table>
+    </div>
+    <div class="score-card">
+      <div class="score-head" style="background:#e0f7fa;color:#007b8a">Pista B — Técnicos (NIST Protect-P + CT.DP-P)</div>
+      <table class="score-tbl">
+        <tr><th>Variable</th><th>Pregunta (0 ó 1)</th><th>Ejemplos de controles</th></tr>
+        <tr><td><strong>Tipo</strong></td><td>¿Está el control técnico configurado formalmente?</td><td>MFA configurado, cifrado definido, RBAC mapeado</td></tr>
+        <tr><td><strong>Implementación</strong></td><td>¿Está en producción y activo?</td><td>Cifrado at-rest/in-transit en prod, DLP activo</td></tr>
+        <tr><td><strong>Automatización</strong></td><td>¿Opera sin intervención manual?</td><td>Alertas SIEM automáticas, backup schedulado</td></tr>
+        <tr><td><strong>Frecuencia</strong></td><td>¿Se ejecuta de forma continua?</td><td>Monitoreo 24/7, scans diarios de vulnerabilidades</td></tr>
+        <tr><td><strong>Oportunidad</strong></td><td>¿Previene o detecta (no solo corrige)?</td><td>WAF, IDS/IPS, pseudonimización, tokenización</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:1.2rem">
+    <div style="font-weight:700;font-size:.88rem;color:var(--primary);margin-bottom:.6rem">Tabla de Reducción por Escalones (misma para ambas pistas)</div>
+    <div class="red-bar">
+      <div class="red-seg" style="background:#d62828"><div style="font-size:1.1rem;font-weight:700">0%</div><div>Score 0–1</div><div style="font-size:.65rem">Sin reducción</div></div>
+      <div class="red-seg" style="background:#f77f00"><div style="font-size:1.1rem;font-weight:700">10%</div><div>Score 2</div><div style="font-size:.65rem">Controles básicos</div></div>
+      <div class="red-seg" style="background:var(--medium)"><div style="font-size:1.1rem;font-weight:700">20%</div><div>Score 3</div><div style="font-size:.65rem">Controles moderados</div></div>
+      <div class="red-seg" style="background:var(--low);color:#004"><div style="font-size:1.1rem;font-weight:700">50%</div><div>Score 4</div><div style="font-size:.65rem">Controles sólidos</div></div>
+      <div class="red-seg" style="background:var(--primary)"><div style="font-size:1.1rem;font-weight:700">80%</div><div>Score ≥5</div><div style="font-size:.65rem">Controles robustos</div></div>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted)">⚠ La reducción máxima es 80%: siempre existirá riesgo residual. Controles con score ≥5 mediante acumulación de múltiples controles por actividad.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S4: FACTORES DE RIESGO DESDE EL RAT
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">4</span> Factores de Riesgo Inherente — 9 Categorías AEPD mapeadas al RAT</div>
+  <div class="sec-sub">Cada categoría deriva sus valores de campos que ya existen en el RAT. Los factores P suben probabilidad; los factores I suben impacto.</div>
+
+  <div style="overflow-x:auto">
+    <table class="dash" style="font-size:.78rem">
+      <thead>
+        <tr>
+          <th>Categoría AEPD</th>
+          <th>Campos del RAT que la alimentan</th>
+          <th>Sube P o I</th>
+          <th>Ajuste específico Ley 21.719</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1. Operaciones y finalidades</strong></td><td>Tipo de tratamiento, decisiones automatizadas, perfilado</td><td><span class="pill" style="background:#e8f0ff;color:#3a86ff">P↑</span></td><td>Art. 8 ter: decisiones automatizadas = +1 nivel P</td></tr>
+        <tr><td><strong>2. Tipos de datos</strong></td><td>Categorías especiales (salud, biométricos, genéticos, religión, sindicato)</td><td><span class="pill" style="background:#fff0e8;color:#d62828">I↑↑</span></td><td>Art. 16: datos sensibles Chile = I máximo por defecto</td></tr>
+        <tr><td><strong>3. Extensión y alcance</strong></td><td>Volumen de titulares, frecuencia del tratamiento</td><td><span class="pill" style="background:#e8f0ff;color:#3a86ff">P↑</span> <span class="pill" style="background:#fff0e8;color:#d62828">I↑</span></td><td>&gt;50K titulares activa análisis de EIPD obligatorio</td></tr>
+        <tr><td><strong>4. Categorías de interesados</strong></td><td>Menores (Ley 21.430), trabajadores (Código Trabajo 154 bis), pacientes</td><td><span class="pill" style="background:#fff0e8;color:#d62828">I↑↑</span></td><td>Menores = I máximo automático bajo Ley 21.719</td></tr>
+        <tr><td><strong>5. Factores técnicos</strong></td><td>Sistema (cloud/on-prem/tercero), APIs expuestas, arquitectura</td><td><span class="pill" style="background:#e8f0ff;color:#3a86ff">P↑</span></td><td>Cloud internacional sin contrato adecuado = +1 nivel P</td></tr>
+        <tr><td><strong>6. Recogida y generación</strong></td><td>Inferencia de datos, combinación de fuentes, recolección indirecta</td><td><span class="pill" style="background:#fff0e8;color:#d62828">I↑</span></td><td>Inferencia de categorías sensibles = escala I al máximo</td></tr>
+        <tr><td><strong>7. Efectos colaterales</strong></td><td>Perfilado, discriminación potencial, scoring crediticio, IA</td><td><span class="pill" style="background:#fff0e8;color:#d62828">I↑</span></td><td>Scoring financiero: Ley 20.575 + Ley 21.719 overlay</td></tr>
+        <tr><td><strong>8. Categoría del responsable</strong></td><td>Sector (salud, finanzas, gobierno), regulación sectorial CMF/SBIF</td><td><span class="pill" style="background:#fff0e8;color:#d62828">I↑</span></td><td>Entidades reguladas por CMF: capa adicional de impacto</td></tr>
+        <tr><td><strong>9. Comunicaciones de datos</strong></td><td>Transferencias internacionales, encargados, cesiones a terceros</td><td><span class="pill" style="background:#e8f0ff;color:#3a86ff">P↑</span></td><td>Países sin adecuación reconocida por Agencia = +1 P</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:.8rem;background:#fff3cd;border-radius:6px;padding:.7rem 1rem;font-size:.78rem">
+    <strong>Factor Transitorio Ley 21.719 (exclusivo Chile):</strong> Multiplicador de P según avance de adaptación. Empresas sin RAT completo ni políticas vigentes a dic 2026 = ×1.3 en probabilidad de sanción.
+    Decrece a ×1.0 cuando se alcanza Tier 3 NIST.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S5: HEATMAP + ACTIVIDADES
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">5</span> Mapa de Calor — Riesgo Inherente por Actividad</div>
+  <div class="sec-sub">P × I antes de aplicar controles. Las letras en las celdas son actividades de ejemplo. Datos ficticios para ilustración.</div>
+
+  <div class="two-col" style="align-items:start">
+    <div>
+      <div id="heatmap-container"></div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.7rem;justify-content:center;font-size:.75rem">
+        <span>■ <span style="color:#8b0000">Muy Alto (16–25)</span></span>
+        <span>■ <span style="color:#7a3700">Alto (9–15)</span></span>
+        <span>■ <span style="color:#7a5900">Medio (5–8)</span></span>
+        <span>■ <span style="color:#155724">Bajo (1–4)</span></span>
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:700;font-size:.88rem;color:var(--primary);margin-bottom:.6rem">Actividades de ejemplo</div>
+      <div id="act-legend"></div>
+      <div class="formula" style="margin-top:1rem">
+        P_ajustada = P_base × Factor_Transitorio_21.719<br>
+        I_ajustado = I_base × Capas_Reg_Chile × (1 − Factor_Disociación)<br>
+        <span style="color:var(--muted)">Factor_Disociación: si datos pseudonimizados/tokenizados</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S6: CUADRANTE GOVERN vs PROTECT
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">6</span> Cuadrante: Controles de Gobernanza vs Controles Técnicos</div>
+  <div class="sec-sub">Posición de cada actividad según calidad de sus controles. Tamaño = Riesgo Inherente. Objetivo: todas las actividades en el cuadrante superior derecho.</div>
+
+  <div class="two-col" style="align-items:start">
+    <div class="chart-wrap"><canvas id="quadrantChart"></canvas></div>
+    <div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1rem">
+        <div style="background:#fff0f0;border-radius:7px;padding:.7rem;border:1px solid #ffcccc">
+          <div style="font-weight:700;font-size:.78rem;color:#d62828">↙ SIN CONTROLES</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem">Sin gobernanza y sin protección técnica. Máxima exposición regulatoria.</div>
+        </div>
+        <div style="background:#fff8f0;border-radius:7px;padding:.7rem;border:1px solid #ffe0b3">
+          <div style="font-weight:700;font-size:.78rem;color:#f77f00">↖ SOLO TÉCNICO</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem">Sistema seguro pero sin políticas. No cumple Ley 21.719 — sin accountability.</div>
+        </div>
+        <div style="background:#fff8f0;border-radius:7px;padding:.7rem;border:1px solid #ffe0b3">
+          <div style="font-weight:700;font-size:.78rem;color:#3a86ff">↘ SOLO GOBERNANZA</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem">Buenas políticas en papel, sin protección técnica. "Cumple en papel, expuesto en práctica."</div>
+        </div>
+        <div style="background:#e8fff5;border-radius:7px;padding:.7rem;border:1px solid #b3ffe0">
+          <div style="font-weight:700;font-size:.78rem;color:#00a896">↗ EQUILIBRADO ✓</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem">Controles robustos en ambas pistas. Riesgo residual mínimo. Target para dic 2026.</div>
+        </div>
+      </div>
+      <div class="formula">
+        Ejemplo de penalización por desbalance:<br>
+        Red_Org=80% + Red_Tec=0%: RR = RI × 0.20 × 1.00 = 20% RI<br>
+        Red_Org=50% + Red_Tec=50%: RR = RI × 0.50 × 0.50 = 25% RI<br>
+        <span style="color:var(--secondary)">→ El balance da mejor resultado total</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S7: BUBBLE CHART — PRIORIZACIÓN
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">7</span> Priorización de Controles — ¿Qué implementar primero?</div>
+  <div class="sec-sub">Controles pendientes. Eje X = facilidad de implementación. Eje Y = eficacia en reducción de riesgo. Tamaño = impacto en riesgo residual. Zona verde = prioridad máxima.</div>
+
+  <div class="two-col" style="align-items:start">
+    <div class="chart-wrap"><canvas id="bubbleChart"></canvas></div>
+    <div>
+      <div style="font-weight:700;font-size:.88rem;color:var(--primary);margin-bottom:.6rem">Controles evaluados</div>
+      <div id="ctrl-legend" style="font-size:.75rem"></div>
+      <div style="margin-top:.9rem;background:#f0f4f8;border-radius:7px;padding:.7rem;font-size:.78rem">
+        <strong>Lógica de priorización:</strong> Implementar primero lo que está en zona superior-derecha (alta eficacia + baja dificultad + mayor riesgo residual actual).<br><br>
+        <span class="pill" style="background:#3a86ff;color:white">■ Gobernanza</span>&nbsp;
+        <span class="pill" style="background:#00b4d8;color:white">■ Técnico</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S8: DASHBOARD POR ACTIVIDAD
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">8</span> Dashboard — Riesgo Residual por Actividad de Tratamiento</div>
+  <div class="sec-sub">Vista consolidada calculada automáticamente desde el RAT, documentación y mapeo.</div>
+  <div style="overflow-x:auto">
+    <table class="dash" id="dash-table">
+      <thead><tr>
+        <th>Actividad RAT</th><th>P</th><th>I</th><th>RI</th>
+        <th>Score Gob.</th><th>Red.Org</th>
+        <th>Score Tec.</th><th>Red.Tec</th>
+        <th>RR</th><th>Nivel</th><th>UTM est.</th><th>Tier</th><th>Brecha principal</th>
+      </tr></thead>
+      <tbody id="dash-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S9: NIST TIERS
+══════════════════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="sec-title"><span class="num-badge">9</span> Madurez del Programa — NIST Privacy Framework Implementation Tiers</div>
+  <div class="sec-sub">El Tier refleja cuán integrada está la gestión de riesgo de privacidad en la organización. Objetivo mínimo para Ley 21.719: Tier 3.</div>
+
+  <div style="max-width:860px;margin:0 auto">
+    <div class="tier-bar">
+      <div class="tier-seg" style="background:#d62828">Tier 1<br><small style="font-size:.65rem;font-weight:400">Parcial</small></div>
+      <div class="tier-seg" style="background:#f77f00">Tier 2<br><small style="font-size:.65rem;font-weight:400">Informado</small></div>
+      <div class="tier-seg" style="background:var(--medium)">Tier 3<br><small style="font-size:.65rem;font-weight:400">Repetible</small></div>
+      <div class="tier-seg" style="background:var(--low);color:#004">Tier 4<br><small style="font-size:.65rem;font-weight:400">Adaptativo</small></div>
+    </div>
+    <div id="tier-detail" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.75rem;margin-top:1rem"></div>
+    <div style="margin-top:1.2rem;background:#fff3cd;border-radius:7px;padding:.9rem;font-size:.82rem">
+      <strong>⏰ Contexto Chile (abr 2026):</strong> La mayoría de empresas chilenas está en Tier 1–2.
+      Para cumplir la Ley 21.719 en plena vigencia (~dic 2026), el objetivo mínimo es <strong>Tier 3</strong>.
+      El modelo identifica qué actividades y controles frenan el avance de tier.
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ─── DATOS ──────────────────────────────────────────────────────
+const ACT_COLORS = ['#1a3a5c','#00a896','#d62828','#f77f00','#9b5de5','#3a86ff','#e91e8c'];
+
+const activities = [
+  { name:'Registro de Clientes',       s:'A', p:3, i:3, sOrg:3, sTec:2, sector:'Comercial',  gap:'Controles técnicos débiles (PR.DS-P)' },
+  { name:'Nómina Empleados',           s:'B', p:2, i:4, sOrg:4, sTec:3, sector:'RRHH',       gap:'Bien equilibrado — mantener' },
+  { name:'Cámaras de Seguridad',       s:'C', p:4, i:3, sOrg:2, sTec:2, sector:'Seguridad',  gap:'Gobernanza débil + sin cifrado' },
+  { name:'Analytics Web',              s:'D', p:2, i:2, sOrg:3, sTec:4, sector:'Marketing',  gap:'Falta política de cookies/consentimiento' },
+  { name:'Datos de Salud (Beneficios)',s:'E', p:4, i:5, sOrg:3, sTec:1, sector:'RRHH',       gap:'CRÍTICO: sin controles técnicos en datos sensibles' },
+  { name:'Transferencias Internac.',   s:'F', p:3, i:4, sOrg:1, sTec:2, sector:'TI',         gap:'Sin cláusulas contractuales + sin cifrado' },
+  { name:'Email Marketing',            s:'G', p:1, i:2, sOrg:5, sTec:3, sector:'Marketing',  gap:'Bien gestionado' },
+];
+
+const controls = [
+  { name:'Pseudonimización / Tokenización', type:'tecnico',   fac:2, efi:5, risk:15 },
+  { name:'Cifrado at-rest + in-transit',    type:'tecnico',   fac:3, efi:4, risk:12 },
+  { name:'Segmentación de red',             type:'tecnico',   fac:2, efi:4, risk:11 },
+  { name:'MFA obligatorio',                 type:'tecnico',   fac:4, efi:4, risk:10 },
+  { name:'RBAC / Least privilege',          type:'tecnico',   fac:3, efi:4, risk:9  },
+  { name:'DLP (Data Loss Prevention)',      type:'tecnico',   fac:2, efi:4, risk:8  },
+  { name:'Backup verificado',               type:'tecnico',   fac:4, efi:3, risk:8  },
+  { name:'Logs de auditoría',               type:'tecnico',   fac:4, efi:3, risk:7  },
+  { name:'Política de privacidad',          type:'gobernanza',fac:5, efi:3, risk:8  },
+  { name:'Procedimiento ARCO',              type:'gobernanza',fac:5, efi:3, risk:7  },
+  { name:'Delegado de Datos (DPD)',         type:'gobernanza',fac:3, efi:3, risk:8  },
+  { name:'Notif. de brechas 72h',           type:'gobernanza',fac:4, efi:3, risk:7  },
+  { name:'Capacitación privacidad',         type:'gobernanza',fac:4, efi:2, risk:6  },
+  { name:'Aviso de privacidad',             type:'gobernanza',fac:5, efi:2, risk:4  },
+];
+
+const tiers = [
+  { n:1, color:'#d62828', label:'Parcial',    ley:'No cumple Ley 21.719',
+    items:['Sin RAT completado','Sin políticas documentadas','Sin DPD/Delegado','Sin procedimientos ARCO','Gestión reactiva ad hoc'] },
+  { n:2, color:'#f77f00', label:'Informado',  ley:'Cumplimiento parcial',
+    items:['RAT iniciado','Políticas en borrador','DPD identificado (no formal)','ARCO manual sin procedimiento','Controles técnicos básicos'] },
+  { n:3, color:'#e6a817', label:'Repetible', ley:'Base Ley 21.719 ✓',
+    items:['RAT completo y actualizado','Políticas aprobadas y vigentes','DPD designado formalmente','ARCO automatizado','Controles técnicos documentados y activos'] },
+  { n:4, color:'#06d6a0', label:'Adaptativo', ley:'Excelencia regulatoria',
+    items:['EIPD para alto riesgo','Privacy by Design en proyectos nuevos','Monitoreo continuo de riesgo','Auditorías periódicas internas','Mejora continua documentada'] },
+];
+
+// ─── CÁLCULOS ───────────────────────────────────────────────────
+function getReduction(s){
+  if(s>=5)return 0.80; if(s===4)return 0.50;
+  if(s===3)return 0.20; if(s===2)return 0.10; return 0;
+}
+function getLevel(rr){
+  if(rr>=12)return{label:'Crítico',cls:'lv-c',color:'#d62828'};
+  if(rr>=7) return{label:'Alto',   cls:'lv-h',color:'#f77f00'};
+  if(rr>=4) return{label:'Medio',  cls:'lv-m',color:'#e6a817'};
+  return            {label:'Bajo',  cls:'lv-l',color:'#06d6a0'};
+}
+function getTier(sOrg,sTec){
+  const avg=(sOrg+sTec)/2;
+  if(avg<1.5)return 1; if(avg<2.5)return 2; if(avg<4)return 3; return 4;
+}
+
+activities.forEach(a=>{
+  a.ri  = a.p*a.i;
+  a.rOrg= getReduction(a.sOrg);
+  a.rTec= getReduction(a.sTec);
+  a.rr  = Math.round(a.p*(1-a.rOrg)*(1-a.rTec)*a.i*10)/10;
+  a.lv  = getLevel(a.rr);
+  a.utm = Math.round(Math.pow(a.rr,1.6)*60);
+  a.tier= getTier(a.sOrg,a.sTec);
+});
+
+// ─── HEATMAP ────────────────────────────────────────────────────
+function hmColor(ri){
+  if(ri>=16)return'rc'; if(ri>=9)return'rh'; if(ri>=5)return'rm'; return'rl';
+}
+function hmRiLabel(ri){
+  if(ri>=16)return'Muy Alto'; if(ri>=9)return'Alto'; if(ri>=5)return'Medio'; return'Bajo';
+}
+function buildHeatmap(){
+  const el=document.getElementById('heatmap-container');
+  let html='<table class="hm-table"><tbody>';
+  // header row: corner + I labels
+  html+='<tr><td class="hm-table hm-corner"></td>';
+  ['Muy Menor (1)','Menor (2)','Moderado (3)','Relevante (4)','Muy Relev. (5)'].forEach((l,i)=>{
+    html+=`<td class="hm-ilabel" style="text-align:center;background:#f0f4f8;border-radius:5px;padding:.3rem;font-size:.68rem;color:var(--muted)"><strong>I=${i+1}</strong><br>${l}</td>`;
+  });
+  html+='</tr>';
+  // data rows P=5..1
+  const pLabels=['','Muy Improbable','Improbable','Posible','Probable','Factible'];
+  for(let p=5;p>=1;p--){
+    html+=`<tr><td class="hm-plabel" style="text-align:right;padding-right:.4rem;background:#f0f4f8;border-radius:5px"><strong>P=${p}</strong><br><span style="font-size:.65rem">${pLabels[p]}</span></td>`;
+    for(let i=1;i<=5;i++){
+      const ri=p*i;
+      const cls=hmColor(ri);
+      // find activity dots in this cell
+      const dots=activities.filter(a=>a.p===p&&a.i===i)
+        .map((a,idx)=>`<span class="dot" style="background:${ACT_COLORS[activities.indexOf(a)]}" title="${a.name}: RI=${a.ri}">${a.s}</span>`).join('');
+      html+=`<td class="${cls}">
+        <div style="font-size:.9rem;font-weight:700">${ri}</div>
+        <div style="font-size:.62rem">${hmRiLabel(ri)}</div>
+        ${dots?`<div>${dots}</div>`:''}
+      </td>`;
+    }
+    html+='</tr>';
+  }
+  // I axis label
+  html+='<tr><td></td><td colspan="5" style="text-align:center;font-size:.7rem;color:var(--muted);padding-top:.4rem">← IMPACTO →</td></tr>';
+  html+='</tbody></table>';
+  html+='<div style="text-align:center;font-size:.7rem;color:var(--muted);margin-top:.3rem">↑ PROBABILIDAD ↑</div>';
+  el.innerHTML=html;
+}
+
+function buildActLegend(){
+  const el=document.getElementById('act-legend');
+  el.innerHTML=activities.map((a,i)=>`
+    <div class="act-item">
+      <span class="dot" style="background:${ACT_COLORS[i]};flex-shrink:0">${a.s}</span>
+      <div><strong>${a.name}</strong> <span style="color:var(--muted);font-size:.72rem">(${a.sector})</span><br>
+      <span style="font-size:.72rem;color:var(--muted)">RI=${a.ri} &rarr; RR=${a.rr} &rarr; </span>
+      <span class="pill ${a.lv.cls}" style="font-size:.68rem">${a.lv.label}</span></div>
+    </div>`).join('');
+}
+
+// ─── QUADRANT CHART ──────────────────────────────────────────────
+function buildQuadrant(){
+  const ctx=document.getElementById('quadrantChart').getContext('2d');
+  const datasets=activities.map((a,i)=>({
+    label:a.s+' '+a.name,
+    data:[{x:a.sOrg,y:a.sTec,r:Math.max(7,a.ri*1.3)}],
+    backgroundColor:ACT_COLORS[i]+'bb',
+    borderColor:ACT_COLORS[i],
+    borderWidth:2,
+  }));
+  new Chart(ctx,{
+    type:'bubble',data:{datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      scales:{
+        x:{min:0,max:6,title:{display:true,text:'Score Controles Gobernanza (NIST Govern-P + Control-P)'},grid:{color:'#eee'},ticks:{stepSize:1}},
+        y:{min:0,max:6,title:{display:true,text:'Score Controles Técnicos (NIST Protect-P + CT.DP-P)'},grid:{color:'#eee'},ticks:{stepSize:1}},
+      },
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        label:c=>{const a=activities[c.datasetIndex];return[a.name,`Gob:${a.sOrg} Tec:${a.sTec}`,`RI:${a.ri} → RR:${a.rr} (${a.lv.label})`];}
+      }}},
+    },
+    plugins:[{id:'qlines',afterDraw(chart){
+      const{ctx:c,scales,chartArea:{left,right,top,bottom}}=chart;
+      const mx=scales.x.getPixelForValue(2.5),my=scales.y.getPixelForValue(2.5);
+      c.save();c.setLineDash([6,4]);c.strokeStyle='#bbb';c.lineWidth=1.5;
+      c.beginPath();c.moveTo(mx,top);c.lineTo(mx,bottom);c.stroke();
+      c.beginPath();c.moveTo(left,my);c.lineTo(right,my);c.stroke();
+      // zone labels
+      c.font='10px sans-serif';c.fillStyle='rgba(100,100,100,.55)';
+      c.fillText('Sin controles',left+5,bottom-6);
+      c.fillText('Zona ideal ✓',mx+5,top+12);
+      // dot labels
+      activities.forEach((a,i)=>{
+        const px=scales.x.getPixelForValue(a.sOrg),py=scales.y.getPixelForValue(a.sTec);
+        c.fillStyle=ACT_COLORS[i];c.font='bold 11px sans-serif';
+        c.fillText(a.s,px+Math.max(8,a.ri*1.3)+2,py-4);
+      });
+      c.restore();
+    }}]
+  });
+}
+
+// ─── BUBBLE CHART ────────────────────────────────────────────────
+function buildBubble(){
+  const ctx=document.getElementById('bubbleChart').getContext('2d');
+  const mk=(type,color)=>controls.filter(c=>c.type===type).map(c=>({
+    x:c.fac,y:c.efi,r:Math.max(5,Math.sqrt(c.risk)*3.5),label:c.name
+  }));
+  const ds=[
+    {label:'Gobernanza',data:mk('gobernanza'),backgroundColor:'#3a86ff99',borderColor:'#3a86ff',borderWidth:2},
+    {label:'Técnico',   data:mk('tecnico'),   backgroundColor:'#00b4d899',borderColor:'#00b4d8',borderWidth:2},
+  ];
+  new Chart(ctx,{
+    type:'bubble',data:{datasets:ds},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      scales:{
+        x:{min:.5,max:5.5,title:{display:true,text:'Facilidad de implementación (1=muy difícil, 5=muy fácil)'},
+           ticks:{callback:v=>['','Muy difícil','Difícil','Moderado','Fácil','Muy fácil'][Math.round(v)]||''}},
+        y:{min:.5,max:5.5,title:{display:true,text:'Eficacia en reducción de riesgo'},
+           ticks:{callback:v=>['','Muy baja','Baja','Media','Alta','Muy alta'][Math.round(v)]||''}},
+      },
+      plugins:{legend:{position:'top'},tooltip:{callbacks:{
+        label:c=>`${c.raw.label} | fac:${c.raw.x} efi:${c.raw.y} impacto:${Math.round(c.raw.r/3.5*c.raw.r/3.5)}`
+      }}},
+    },
+    plugins:[{id:'pzone',afterDraw(chart){
+      const{ctx:c,scales,chartArea:{right,top}}=chart;
+      const x3=scales.x.getPixelForValue(3),y3=scales.y.getPixelForValue(3);
+      c.save();
+      c.fillStyle='rgba(6,214,160,.07)';c.fillRect(x3,top,right-x3,y3-top);
+      c.strokeStyle='rgba(6,214,160,.35)';c.setLineDash([5,4]);c.lineWidth=1.5;
+      c.strokeRect(x3,top,right-x3,y3-top);
+      c.font='bold 10px sans-serif';c.fillStyle='#06d6a0';
+      c.fillText('⭐ PRIORIDAD ALTA',x3+5,top+13);
+      // label bubbles
+      chart.data.datasets.forEach(ds=>{
+        ds.data.forEach(d=>{
+          const px=scales.x.getPixelForValue(d.x),py=scales.y.getPixelForValue(d.y);
+          c.font='9px sans-serif';c.fillStyle='#333';
+          c.fillText(d.label,px+d.r+2,py+3);
+        });
+      });
+      c.restore();
+    }}]
+  });
+  // legend
+  const el=document.getElementById('ctrl-legend');
+  el.innerHTML=controls.map(c=>{
+    const col=c.type==='gobernanza'?'#3a86ff':'#00b4d8';
+    return`<div style="display:flex;align-items:center;gap:.4rem;padding:.18rem 0">
+      <span style="width:9px;height:9px;border-radius:50%;background:${col};flex-shrink:0;display:inline-block"></span>
+      <strong>${c.name}</strong>
+      <span style="color:var(--muted);font-size:.7rem">fac:${c.fac}/5 efi:${c.efi}/5</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── DASHBOARD TABLE ─────────────────────────────────────────────
+function buildDash(){
+  const tbody=document.getElementById('dash-body');
+  const tc={1:'#d62828',2:'#f77f00',3:'#e6a817',4:'#06d6a0'};
+  tbody.innerHTML=activities.map(a=>`
+    <tr>
+      <td><strong>${a.name}</strong><br><span style="font-size:.7rem;color:var(--muted)">${a.sector}</span></td>
+      <td style="text-align:center;font-weight:700">${a.p}</td>
+      <td style="text-align:center;font-weight:700">${a.i}</td>
+      <td style="text-align:center;font-weight:700;color:${a.lv.color}">${a.ri}</td>
+      <td>${a.sOrg}/5 <span class="bar-wrap"><span class="bar-fill" style="width:${a.sOrg/5*100}%;background:#3a86ff"></span></span></td>
+      <td style="text-align:center">${Math.round(a.rOrg*100)}%</td>
+      <td>${a.sTec}/5 <span class="bar-wrap"><span class="bar-fill" style="width:${a.sTec/5*100}%;background:#00b4d8"></span></span></td>
+      <td style="text-align:center">${Math.round(a.rTec*100)}%</td>
+      <td style="text-align:center;font-weight:700;font-size:1.05rem;color:${a.lv.color}">${a.rr}</td>
+      <td><span class="pill ${a.lv.cls}">${a.lv.label}</span></td>
+      <td style="font-family:monospace;font-size:.78rem">${a.utm.toLocaleString()} UTM</td>
+      <td style="text-align:center"><span style="background:${tc[a.tier]};color:${a.tier>=3?'#333':'white'};padding:.2rem .45rem;border-radius:4px;font-size:.75rem;font-weight:700">T${a.tier}</span></td>
+      <td style="font-size:.75rem;color:${a.lv.label==='Bajo'?'var(--muted)':a.lv.color}">${a.gap}</td>
+    </tr>`).join('');
+}
+
+// ─── NIST TIERS ──────────────────────────────────────────────────
+function buildTiers(){
+  const el=document.getElementById('tier-detail');
+  el.innerHTML=tiers.map(t=>`
+    <div class="tier-card" style="border-color:${t.color}">
+      <div style="font-weight:700;color:${t.color};font-size:.95rem">Tier ${t.n}: ${t.label}</div>
+      <div style="margin:.3rem 0"><span class="pill" style="background:${t.color};color:${t.n>=3?'#333':'white'}">${t.ley}</span></div>
+      <ul style="padding-left:1.1rem;margin:.4rem 0;font-size:.75rem;color:var(--muted)">
+        ${t.items.map(i=>`<li>${i}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  buildHeatmap();
+  buildActLegend();
+  buildQuadrant();
+  buildBubble();
+  buildDash();
+  buildTiers();
+});
+</script>
+</body>
+</html>
